@@ -81,7 +81,7 @@ def test_each_reader_keeps_the_messages_of_its_own_topic():
     a, b, limited = (
         MQTTTopicReader("a"),
         MQTTTopicReader("b"),
-        MQTTTopicReader("a", max_buffer_len=1),
+        MQTTTopicReader("a", max_buffer_len=1.0),
     )
     for topic, payload in [("a", b"1"), ("b", b"2"), ("a", b"3")]:
         _receive(topic, payload)

@@ -34,7 +34,8 @@ class MQTTTopicReader(SourceReader):
         self._max_buffer_len = max_buffer_len
         self._topic = topic
         # A deque, as the client's thread writes while another one reads
-        self._read_buffer = deque(maxlen=max_buffer_len or None)
+        maxlen = max(1, int(max_buffer_len)) if max_buffer_len else None
+        self._read_buffer = deque(maxlen=maxlen)
         add_subscription(topic, self.receive)
 
     def info(self):
