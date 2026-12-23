@@ -8,13 +8,49 @@ client_dict = {}
 subscriptions = {}
 
 
+class _Handlers(list):
+    """The handlers of one topic, called together as one."""
+
+    def __call__(self, payload):
+        """Call every handler, also when one of them raises; then raise its error."""
+        error = None
+        for handler in list(self):
+            try:
+                handler(payload)
+            except Exception as e:
+                error = e if error is None else error
+        if error is not None:
+            raise error
+
+
 def add_subscription(topic: str, handler: Callable):
-    subscriptions[topic] = handler
+    """Have ``handler`` called with the payload of each message on ``topic``.
+
+    A topic may have several handlers, or none: ``None`` adds none, and to silence a topic
+    write ``subscriptions[topic] = None``. A new topic that is added after the client
+    connected is subscribed to at once.
+    """
+    is_new = not isinstance(subscriptions.get(topic), _Handlers)
+    handlers = subscriptions.setdefault(topic, _Handlers())
+    if not isinstance(handlers, _Handlers):  # a handler written there directly
+        handlers = subscriptions[topic] = _Handlers([handlers] if handlers else [])
+    if handler is not None and handler not in handlers:
+        handlers.append(handler)
+    client = get_client()
+    if is_new and client and client.is_connected():
+        client.subscribe(topic)
+
+
+def _remove_handler(topic: str, handler: Callable):
+    """Stop calling ``handler`` for ``topic``, which stays subscribed to."""
+    handlers = subscriptions.get(topic)
+    if isinstance(handlers, _Handlers) and handler in handlers:
+        handlers.remove(handler)
 
 
 def on_connect(client, userdata, flags, rc):
     print(f"Connected with result code {str(rc)}")
-    for topic in subscriptions:
+    for topic in list(subscriptions):
         client.subscribe(topic)
 
 
