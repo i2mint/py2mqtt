@@ -25,6 +25,8 @@ class MQTTTopicReader(SourceReader):
             self._mqtt_config = mqtt_config
         self._keepalive = keepalive
         self._max_buffer_len = max_buffer_len
+        self._topic = topic
+        self._read_buffer = []
         add_subscription(topic, self.receive)
 
     def info(self):
