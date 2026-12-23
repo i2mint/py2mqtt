@@ -26,10 +26,11 @@ class _Handlers(list):
 def add_subscription(topic: str, handler: Callable):
     """Have ``handler`` called with the payload of each message on ``topic``.
 
-    A topic may have several handlers, or none if ``handler`` is None. A new topic that is
-    added after the client connected is subscribed to at once.
+    A topic may have several handlers, or none: ``None`` adds none, and to silence a topic
+    write ``subscriptions[topic] = None``. A new topic that is added after the client
+    connected is subscribed to at once.
     """
-    is_new = topic not in subscriptions
+    is_new = not isinstance(subscriptions.get(topic), _Handlers)
     handlers = subscriptions.setdefault(topic, _Handlers())
     if not isinstance(handlers, _Handlers):  # a handler written there directly
         handlers = subscriptions[topic] = _Handlers([handlers] if handlers else [])

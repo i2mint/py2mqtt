@@ -125,7 +125,10 @@ def test_a_topic_is_subscribed_to_once():
 def test_a_closed_reader_receives_nothing_more(keepalive, kept):
     client_module.client_dict.update(client=_Client(connected=True), listening=True)
     reader = MQTTTopicReader("topic", keepalive=keepalive)
-    _receive("topic", b"1")
+    # The last message comes in while the client stops
+    client_module.client_dict["client"].loop_stop = lambda: _receive("topic", b"1")
+    if keepalive:
+        _receive("topic", b"1")
     reader.close()
     _receive("topic", b"2")
     assert [reader.read(), reader.read()] == [b"1", kept]

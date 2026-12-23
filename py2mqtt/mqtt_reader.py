@@ -1,5 +1,7 @@
 """Defines the MQTTTopicReader class"""
 
+from collections import deque
+
 from py2mqtt.client import (
     _remove_handler,
     add_subscription,
@@ -19,7 +21,7 @@ class MQTTTopicReader(SourceReader):
     With ``keepalive``, closing it stops neither the client nor the buffering.
     """
 
-    _read_buffer = []
+    _read_buffer = None
     _mqtt_config = {}
     _keepalive = False
     _get_key = None
@@ -31,7 +33,8 @@ class MQTTTopicReader(SourceReader):
         self._keepalive = keepalive
         self._max_buffer_len = max_buffer_len
         self._topic = topic
-        self._read_buffer = []
+        # A deque, as the client's thread writes while another one reads
+        self._read_buffer = deque(maxlen=max_buffer_len or None)
         add_subscription(topic, self.receive)
 
     def info(self):
@@ -46,15 +49,12 @@ class MQTTTopicReader(SourceReader):
 
         If max_buffer_len is set and the read buffer is full, shifts the first value off the buffer.
         """
-        if self._max_buffer_len and len(self._read_buffer) >= self._max_buffer_len:
-            self._read_buffer = self._read_buffer[1:]
         self._read_buffer.append(payload)
 
     def read(self):
         if not self._read_buffer:
             return None
-        data = self._read_buffer[0]
-        self._read_buffer = self._read_buffer[1:]
+        data = self._read_buffer.popleft()
         if not data:
             return None
         return data
@@ -68,5 +68,5 @@ class MQTTTopicReader(SourceReader):
 
     def close(self):
         if not self._keepalive:
+            mqtt_stop_listening()  # first: messages may come in until it has stopped
             _remove_handler(self._topic, self.receive)
-            mqtt_stop_listening()
