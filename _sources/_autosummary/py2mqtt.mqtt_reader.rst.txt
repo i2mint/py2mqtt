@@ -1,0 +1,12 @@
+py2mqtt.mqtt\_reader
+====================
+
+.. automodule:: py2mqtt.mqtt_reader
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      MQTTTopicReader
+   

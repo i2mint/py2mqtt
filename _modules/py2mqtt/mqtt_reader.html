@@ -27,22 +27,21 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
     <link rel="stylesheet" type="text/css" href="../../_static/epythet.css?v=68260306" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=d45e8c67"></script>
+    <script src="../../_static/documentation_options.js?v=e3a6060d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -412,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.1" />
+  <meta name="docsearch:version" content="0.0.2" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -495,8 +494,8 @@ window.runMermaid = runMermaid;</script>
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../api/index.html">
-    API Reference
+  <a class="nav-link nav-internal" href="../../api.html">
+    API reference
   </a>
 </li>
 
@@ -594,8 +593,8 @@ window.runMermaid = runMermaid;</script>
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../api/index.html">
-    API Reference
+  <a class="nav-link nav-internal" href="../../api.html">
+    API reference
   </a>
 </li>
 
@@ -701,66 +700,84 @@ window.runMermaid = runMermaid;</script>
   <h1>Source code for py2mqtt.mqtt_reader</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Defines the MQTTTopicReader class"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">py2mqtt.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_subscription</span><span class="p">,</span> <span class="n">init_client</span><span class="p">,</span> <span class="n">get_client</span><span class="p">,</span> <span class="n">mqtt_listen</span><span class="p">,</span> <span class="n">mqtt_stop_listening</span><span class="p">,</span> <span class="n">mqtt_listening</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">py2mqtt.client</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_remove_handler</span><span class="p">,</span>
+    <span class="n">add_subscription</span><span class="p">,</span>
+    <span class="n">init_client</span><span class="p">,</span>
+    <span class="n">get_client</span><span class="p">,</span>
+    <span class="n">mqtt_listen</span><span class="p">,</span>
+    <span class="n">mqtt_stop_listening</span><span class="p">,</span>
+    <span class="n">mqtt_listening</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stream2py.source_reader</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceReader</span>
 
+
 <div class="viewcode-block" id="MQTTTopicReader">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">MQTTTopicReader</span><span class="p">(</span><span class="n">SourceReader</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Reads messages from an MQTT topic into an internal buffer and exposes a read() interface.</span>
+
+<span class="sd">    It receives messages from its creation to its ``close()``, and again after ``open()``.</span>
+<span class="sd">    With ``keepalive``, closing it stops neither the client nor the buffering.</span>
 <span class="sd">    """</span>
-    <span class="n">_read_buffer</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="n">_read_buffer</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">_mqtt_config</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">_keepalive</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">_get_key</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">_max_buffer_len</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">topic</span><span class="p">,</span> <span class="n">mqtt_config</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keepalive</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">max_buffer_len</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">mqtt_config</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_mqtt_config</span> <span class="o">=</span> <span class="n">mqtt_config</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_keepalive</span> <span class="o">=</span> <span class="n">keepalive</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_max_buffer_len</span> <span class="o">=</span> <span class="n">max_buffer_len</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_topic</span> <span class="o">=</span> <span class="n">topic</span>
+        <span class="c1"># A deque, as the client's thread writes while another one reads</span>
+        <span class="n">maxlen</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_buffer_len</span><span class="p">))</span> <span class="k">if</span> <span class="n">max_buffer_len</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">maxlen</span><span class="o">=</span><span class="n">maxlen</span><span class="p">)</span>
         <span class="n">add_subscription</span><span class="p">(</span><span class="n">topic</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">receive</span><span class="p">)</span>
 
 <div class="viewcode-block" id="MQTTTopicReader.info">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.info">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.info">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">info</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s1">'topic'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_topic</span><span class="p">}</span></div>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"topic"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_topic</span><span class="p">}</span></div>
 
 
 <div class="viewcode-block" id="MQTTTopicReader.key">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.key">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.key">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Base sorted case: assume first 64 bits of payload are a timestamp."""</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">8</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">8</span><span class="p">],</span> <span class="s2">"big"</span><span class="p">,</span> <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="MQTTTopicReader.receive">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.receive">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.receive">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">receive</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">payload</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Appends an incoming message payload to the read buffer.</span>
 
 <span class="sd">        If max_buffer_len is set and the read buffer is full, shifts the first value off the buffer.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_buffer_len</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_max_buffer_len</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="MQTTTopicReader.read">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.read">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.read">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_buffer</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
 <div class="viewcode-block" id="MQTTTopicReader.open">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.open">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.open">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">open</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">add_subscription</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_topic</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">receive</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">get_client</span><span class="p">():</span>
             <span class="n">init_client</span><span class="p">(</span><span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_mqtt_config</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">mqtt_listening</span><span class="p">():</span>
@@ -768,12 +785,12 @@ window.runMermaid = runMermaid;</script>
 
 
 <div class="viewcode-block" id="MQTTTopicReader.close">
-<a class="viewcode-back" href="../../api/py2mqtt/mqtt_reader/index.html#py2mqtt.mqtt_reader.MQTTTopicReader.close">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/py2mqtt.mqtt_reader.html#py2mqtt.mqtt_reader.MQTTTopicReader.close">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keepalive</span><span class="p">:</span>
-            <span class="n">mqtt_stop_listening</span><span class="p">()</span></div>
+            <span class="n">mqtt_stop_listening</span><span class="p">()</span>  <span class="c1"># first: messages may come in until it has stopped</span>
+            <span class="n">_remove_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_topic</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">receive</span><span class="p">)</span></div>
 </div>
-
 
 </pre></div>
 
@@ -804,8 +821,8 @@ window.runMermaid = runMermaid;</script>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -817,7 +834,7 @@ window.runMermaid = runMermaid;</script>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

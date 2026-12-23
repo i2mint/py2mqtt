@@ -1,0 +1,21 @@
+py2mqtt.client
+==============
+
+.. automodule:: py2mqtt.client
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      add_subscription
+      get_client
+      get_subscriptions
+      init_client
+      mqtt_listen
+      mqtt_listening
+      mqtt_stop_listening
+      on_connect
+      on_message
+      publish
+   
