@@ -1,6 +1,7 @@
 """Defines the MQTTTopicReader class"""
 
 from py2mqtt.client import (
+    _remove_handler,
     add_subscription,
     init_client,
     get_client,
@@ -12,7 +13,11 @@ from stream2py.source_reader import SourceReader
 
 
 class MQTTTopicReader(SourceReader):
-    """Reads messages from an MQTT topic into an internal buffer and exposes a read() interface."""
+    """Reads messages from an MQTT topic into an internal buffer and exposes a read() interface.
+
+    It receives messages from its creation to its ``close()``, and again after ``open()``.
+    With ``keepalive``, closing it stops neither the client nor the buffering.
+    """
 
     _read_buffer = []
     _mqtt_config = {}
@@ -55,6 +60,7 @@ class MQTTTopicReader(SourceReader):
         return data
 
     def open(self):
+        add_subscription(self._topic, self.receive)
         if not get_client():
             init_client(**self._mqtt_config)
         if not mqtt_listening():
@@ -62,4 +68,5 @@ class MQTTTopicReader(SourceReader):
 
     def close(self):
         if not self._keepalive:
+            _remove_handler(self._topic, self.receive)
             mqtt_stop_listening()

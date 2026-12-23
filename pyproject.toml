@@ -26,7 +26,6 @@ audio-examples = [
     "pyaudio",  # needs the system portaudio library
 ]
 dev = [
-    "importlib_resources",
     "strand",
 ]
 

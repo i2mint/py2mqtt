@@ -24,6 +24,9 @@ class _Client:
     def subscribe(self, topic):
         self.topics.append(topic)
 
+    def loop_stop(self):
+        pass
+
 
 @pytest.fixture(autouse=True)
 def no_subscriptions(monkeypatch):
@@ -86,3 +89,53 @@ def test_each_reader_keeps_the_messages_of_its_own_topic():
     assert [b.read(), b.read()] == [b"2", None]
     assert [limited.read(), limited.read()] == [b"3", None]
     assert a.info() == {"topic": "a"}
+
+
+def test_a_handler_written_directly_is_kept():
+    direct, added = [], []
+    client_module.subscriptions["topic"] = direct.append
+    client_module.add_subscription("topic", added.append)
+    _receive("topic", b"1")
+    assert direct == added == [b"1"]
+
+
+def test_a_topic_may_have_no_handler():
+    client_module.add_subscription("topic", None)
+    _receive("topic", b"1")
+    assert list(client_module.get_subscriptions()) == ["topic"]
+
+
+def test_a_handler_that_raises_does_not_stop_the_others():
+    received = []
+    client_module.add_subscription("topic", int)  # int(b"x") raises
+    client_module.add_subscription("topic", received.append)
+    with pytest.raises(ValueError):
+        _receive("topic", b"x")
+    assert received == [b"x"]
+
+
+def test_a_topic_is_subscribed_to_once():
+    client = client_module.client_dict["client"] = _Client(connected=True)
+    client_module.add_subscription("topic", print)
+    client_module.add_subscription("topic", repr)
+    assert client.topics == ["topic"]
+
+
+@pytest.mark.parametrize("keepalive, kept", [(False, None), (True, b"2")])
+def test_a_closed_reader_receives_nothing_more(keepalive, kept):
+    client_module.client_dict.update(client=_Client(connected=True), listening=True)
+    reader = MQTTTopicReader("topic", keepalive=keepalive)
+    _receive("topic", b"1")
+    reader.close()
+    _receive("topic", b"2")
+    assert [reader.read(), reader.read()] == [b"1", kept]
+    client_module.client_dict["listening"] = True
+    reader.open()
+    _receive("topic", b"3")
+    assert reader.read() == b"3"
+
+
+def test_the_reader_of_the_examples_is_the_same():
+    from py2mqtt.examples import mqtt_reader
+
+    assert mqtt_reader.MQTTTopicReader is MQTTTopicReader
